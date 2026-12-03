@@ -1,0 +1,16 @@
+[package]
+name = "realm-runtime"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "Fixed-tick game loops, lifecycle hooks, and staged scheduling for Realm"
+license = "MIT"
+homepage = "https://realm.mpge.dev"
+repository = "https://github.com/mpge/realm-runtime"
+
+[dependencies]
+glam = "0.34"
+
+[lints.rust]
+missing_docs = "deny"
+unsafe_code = "forbid"
