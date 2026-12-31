@@ -319,3 +319,21 @@ fn shuffling_replays_every_card_once() {
     cards.sort_unstable();
     assert_eq!(cards, original);
 }
+
+#[test]
+fn unloading_systems_preserves_other_stages_and_execution_order() {
+    let mut schedule = Scheduler::<Vec<u8>>::new();
+    for (name, value) in [("one", 1), ("temp", 2), ("three", 3), ("temp", 4)] {
+        schedule.add_system(Stage::Update, name, move |log| log.push(value));
+    }
+    schedule.add_system(Stage::PostUpdate, "temp", |log| log.push(5));
+    assert_eq!(schedule.remove_systems(&Stage::Update, "temp"), 2);
+    assert_eq!(schedule.remove_systems(&Stage::Update, "temp"), 0);
+    assert_eq!(
+        schedule.remove_systems(&Stage::Custom("absent".into()), "temp"),
+        0
+    );
+    let mut log = Vec::new();
+    schedule.run(Lifecycle::Tick, &mut log);
+    assert_eq!(log, [1, 3, 5]);
+}

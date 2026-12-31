@@ -99,6 +99,17 @@ impl<C> Scheduler<C> {
         }
     }
 
+    /// Removes every system registered with this name in the specified stage.
+    /// Returns the number removed. Remaining systems keep their relative order.
+    pub fn remove_systems(&mut self, stage: &Stage, name: &str) -> usize {
+        let Some((_, systems)) = self.stages.iter_mut().find(|(key, _)| key == stage) else {
+            return 0;
+        };
+        let before = systems.len();
+        systems.retain(|system| system.name != name);
+        before - systems.len()
+    }
+
     /// Iterates the registered system names in execution order within a stage.
     pub fn system_names(&self, stage: &Stage) -> impl Iterator<Item = &str> {
         self.stages
