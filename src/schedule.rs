@@ -110,6 +110,22 @@ impl<C> Scheduler<C> {
         before - systems.len()
     }
 
+    /// Runs a system only when its read-only condition passes. Evaluates
+    /// the condition in stage order, after all preceding systems have run.
+    pub fn add_system_if(
+        &mut self,
+        stage: Stage,
+        name: impl Into<String>,
+        mut condition: impl FnMut(&C) -> bool + 'static,
+        mut run: impl FnMut(&mut C) + 'static,
+    ) {
+        self.add_system(stage, name, move |context| {
+            if condition(context) {
+                run(context);
+            }
+        });
+    }
+
     /// Iterates the registered system names in execution order within a stage.
     pub fn system_names(&self, stage: &Stage) -> impl Iterator<Item = &str> {
         self.stages

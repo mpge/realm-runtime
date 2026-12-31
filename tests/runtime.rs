@@ -337,3 +337,22 @@ fn unloading_systems_preserves_other_stages_and_execution_order() {
     schedule.run(Lifecycle::Tick, &mut log);
     assert_eq!(log, [1, 3, 5]);
 }
+
+#[test]
+fn paused_world_skips_simulation_but_keeps_input_and_replication() {
+    #[derive(Default)]
+    struct Scene {
+        paused: bool,
+        steps: usize,
+        sent: usize,
+    }
+    let mut schedule = Scheduler::<Scene>::new();
+    schedule.add_system(Stage::PreUpdate, "toggle", |s| s.paused = !s.paused);
+    schedule.add_system_if(Stage::Update, "physics", |s| !s.paused, |s| s.steps += 1);
+    schedule.add_system(Stage::Replicate, "send", |s| s.sent += 1);
+    let mut scene = Scene::default();
+    schedule.run(Lifecycle::Tick, &mut scene);
+    assert_eq!((scene.steps, scene.sent), (0, 1));
+    schedule.run(Lifecycle::Tick, &mut scene);
+    assert_eq!((scene.steps, scene.sent), (1, 2));
+}
