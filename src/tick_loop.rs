@@ -45,7 +45,7 @@ impl<F: FnMut(GameTime)> TickLoop<F> {
 
     /// Runs up to `count` ticks without sleeping and returns how many ran.
     ///
-    /// The per-frame catch-up limit applies only to real time.
+    /// Manual stepping bypasses the per-frame catch-up limit.
     ///
     /// # Panics
     ///
@@ -61,6 +61,26 @@ impl<F: FnMut(GameTime)> TickLoop<F> {
         count
     }
 
+    /// Feed elapsed time from a host event loop, returning the callbacks run.
+    /// Applies the same catch-up limit as [Self::run]. Paused frames do not
+    /// accumulate time. Stopping during a frame discards any remaining whole ticks.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the simulation exceeds [`u64::MAX`] ticks.
+    pub fn advance_frame(&mut self, elapsed: Duration) -> u32 {
+        if self.stopped.load(Ordering::Relaxed) {
+            return 0;
+        }
+        let due = self.timestep.advance(elapsed);
+        self.step(u64::from(due)) as u32
+    }
+
+    /// Fraction of a tick retained after the last host frame for render blending.
+    pub fn interpolation_alpha(&self) -> f64 {
+        self.timestep.interpolation_alpha()
+    }
+
     /// Drives the simulation from a monotonic clock until the stop flag is set.
     ///
     /// Time spent inside callbacks counts toward the next frame. Time between
@@ -73,7 +93,7 @@ impl<F: FnMut(GameTime)> TickLoop<F> {
         let mut previous = Instant::now();
         while !self.stopped.load(Ordering::Relaxed) {
             let now = Instant::now();
-            let due = self.timestep.advance(now.duration_since(previous));
+            let due = self.advance_frame(now.duration_since(previous));
             previous = now;
             if due == 0 {
                 // Poll the external flag even when the next tick is a second away.
@@ -82,8 +102,6 @@ impl<F: FnMut(GameTime)> TickLoop<F> {
                         .time_until_tick()
                         .min(Duration::from_millis(10)),
                 );
-            } else {
-                self.step(u64::from(due));
             }
         }
     }

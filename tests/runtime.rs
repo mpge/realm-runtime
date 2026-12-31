@@ -262,3 +262,22 @@ fn interpolation_keeps_only_the_fraction_after_catch_up() {
     assert!(clock.interpolation_alpha() < 1.0);
     assert!(clock.interpolation_alpha() > 0.999_999);
 }
+
+#[test]
+fn host_frames_respect_pauses_and_share_the_manual_clock() {
+    let mut ticks = Vec::new();
+    {
+        let mut clock = TickLoop::new(rate(10), 2, |time| ticks.push(time.tick));
+        assert_eq!(clock.advance_frame(50.millis()), 0);
+        let flag = clock.stop_handle();
+        flag.store(true, Ordering::Relaxed);
+        assert_eq!(clock.advance_frame(350.millis()), 0);
+        assert_eq!(clock.interpolation_alpha(), 0.5);
+        flag.store(false, Ordering::Relaxed);
+        assert_eq!(clock.advance_frame(50.millis()), 1);
+        assert_eq!(clock.step(1), 1);
+        assert_eq!(clock.advance_frame(350.millis()), 2);
+        assert_eq!(clock.interpolation_alpha(), 0.5);
+    }
+    assert_eq!(ticks, [Tick(1), Tick(2), Tick(3), Tick(4)]);
+}
