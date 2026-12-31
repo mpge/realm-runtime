@@ -302,3 +302,20 @@ fn weighted_loot_draws_can_reach_beyond_u32_and_replay_exactly() {
 fn empty_loot_draw_is_rejected() {
     DetRng::new(1).range_u64(0..0);
 }
+
+#[test]
+fn shuffling_replays_every_card_once() {
+    let mut rng = DetRng::new(23);
+    let mut other = rng.clone();
+    rng.shuffle::<u8>(&mut []);
+    rng.shuffle(&mut [1]);
+    let mut cards = [1, 2, 3, 4, 5, 6, 7];
+    let original = cards;
+    let mut replay = cards;
+    rng.shuffle(&mut cards);
+    other.shuffle(&mut replay);
+    assert_eq!(cards, replay);
+    assert_ne!(cards, original);
+    cards.sort_unstable();
+    assert_eq!(cards, original);
+}

@@ -67,6 +67,15 @@ impl DetRng {
         }
     }
 
+    /// Shuffle a deck or spawn list in place. Empty and single-entry lists
+    /// consume no draws, so they leave the replay stream unchanged.
+    pub fn shuffle<T>(&mut self, values: &mut [T]) {
+        for last in (1..values.len()).rev() {
+            let other = self.range_u64(0..(last as u64 + 1)) as usize;
+            values.swap(last, other);
+        }
+    }
+
     /// Samples a Bernoulli trial using two draws to form a 53-bit uniform fraction.
     /// Probabilities zero and one always return false and true, respectively.
     ///
