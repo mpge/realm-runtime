@@ -249,3 +249,16 @@ fn invalid_probability_is_rejected() {
 fn math_is_available_through_the_runtime() {
     assert_eq!(math::Vec2::X.perp(), math::Vec2::Y);
 }
+
+#[test]
+fn interpolation_keeps_only_the_fraction_after_catch_up() {
+    let mut clock = FixedTimestep::new(rate(60), 2);
+    assert_eq!(clock.interpolation_alpha(), 0.0);
+    assert_eq!(clock.advance(125.millis()), 2);
+    assert_eq!(clock.interpolation_alpha(), 0.5);
+    assert_eq!(clock.advance(25.millis()), 2);
+    assert_eq!(clock.interpolation_alpha(), 0.0);
+    clock.advance(Duration::from_nanos(16_666_666));
+    assert!(clock.interpolation_alpha() < 1.0);
+    assert!(clock.interpolation_alpha() > 0.999_999);
+}

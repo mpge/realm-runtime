@@ -122,6 +122,12 @@ impl FixedTimestep {
         (phase / whole).min(u128::from(self.max_ticks_per_frame)) as u32
     }
 
+    /// Fraction of the next tick accumulated, in [0, 1). Use this to blend
+    /// between the last two simulation poses when rendering faster than the clock.
+    pub fn interpolation_alpha(&self) -> f64 {
+        f64::from(self.phase) / NANOS_PER_SECOND as f64
+    }
+
     /// Returns the smallest additional duration that would produce a tick.
     pub fn time_until_tick(&self) -> Duration {
         let remaining = NANOS_PER_SECOND - u64::from(self.phase);
