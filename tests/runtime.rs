@@ -356,3 +356,15 @@ fn paused_world_skips_simulation_but_keeps_input_and_replication() {
     schedule.run(Lifecycle::Tick, &mut scene);
     assert_eq!((scene.steps, scene.sent), (1, 2));
 }
+
+#[test]
+fn dropped_update_metrics_account_for_pauses_and_extreme_frame_times() {
+    let mut clock = FixedTimestep::new(rate(10), 2);
+    assert_eq!(clock.advance_with_drops(450.millis()), (2, 2));
+    assert_eq!(clock.advance_with_drops(50.millis()), (1, 0));
+    let mut fast = FixedTimestep::new(rate(1_000_000_000), 1);
+    assert_eq!(
+        fast.advance_with_drops(Duration::MAX),
+        (1, Duration::MAX.as_nanos() - 1)
+    );
+}

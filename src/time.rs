@@ -116,10 +116,19 @@ impl FixedTimestep {
 
     /// Feeds one frame of real time and returns the number of ticks to run.
     pub fn advance(&mut self, frame: Duration) -> u32 {
+        self.advance_with_drops(frame).0
+    }
+
+    /// Counts whole updates skipped by the catch-up limit on this frame.
+    /// The returned pair contains the runnable count and the discarded count.
+    /// Fractional progress is carried forward just as in [Self::advance].
+    pub fn advance_with_drops(&mut self, frame: Duration) -> (u32, u128) {
         let phase = u128::from(self.phase) + frame.as_nanos() * u128::from(self.rate.hz());
         let whole = u128::from(NANOS_PER_SECOND);
         self.phase = (phase % whole) as u32;
-        (phase / whole).min(u128::from(self.max_ticks_per_frame)) as u32
+        let due = phase / whole;
+        let run = due.min(u128::from(self.max_ticks_per_frame));
+        (run as u32, due - run)
     }
 
     /// Fraction of the next tick accumulated, in [0, 1). Use this to blend
