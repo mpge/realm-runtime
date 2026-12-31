@@ -281,3 +281,24 @@ fn host_frames_respect_pauses_and_share_the_manual_clock() {
     }
     assert_eq!(ticks, [Tick(1), Tick(2), Tick(3), Tick(4)]);
 }
+
+#[test]
+fn weighted_loot_draws_can_reach_beyond_u32_and_replay_exactly() {
+    let mut first = DetRng::new(42);
+    let mut replay = first.clone();
+    let mut high = false;
+    for _ in 0..100 {
+        let value = first.range_u64(7..u64::MAX);
+        assert!((7..u64::MAX).contains(&value));
+        assert_eq!(value, replay.range_u64(7..u64::MAX));
+        high |= value > u64::from(u32::MAX);
+    }
+    assert!(high);
+    assert_eq!(first.range_u64(u64::MAX - 1..u64::MAX), u64::MAX - 1);
+}
+
+#[test]
+#[should_panic(expected = "range must be nonempty")]
+fn empty_loot_draw_is_rejected() {
+    DetRng::new(1).range_u64(0..0);
+}

@@ -49,6 +49,24 @@ impl DetRng {
         }
     }
 
+    /// Draw from a 64-bit range, including loot tables whose total weight
+    /// exceeds [`u32::MAX`]. Each attempt consumes two consecutive 32-bit draws.
+    ///
+    /// # Panics
+    ///
+    /// Panics on an empty range.
+    pub fn range_u64(&mut self, range: Range<u64>) -> u64 {
+        assert!(range.start < range.end, "range must be nonempty");
+        let width = range.end - range.start;
+        let threshold = width.wrapping_neg() % width;
+        loop {
+            let bits = (u64::from(self.next_u32()) << 32) | u64::from(self.next_u32());
+            if bits >= threshold {
+                return range.start + bits % width;
+            }
+        }
+    }
+
     /// Samples a Bernoulli trial using two draws to form a 53-bit uniform fraction.
     /// Probabilities zero and one always return false and true, respectively.
     ///
